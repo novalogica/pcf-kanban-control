@@ -55,7 +55,7 @@
     <property
       name="searchBoxPosition"
       display-name-key="Search box position"
-      description-key="Where the 'Search in all fields' box is shown: in the quick filter toolbar (default), next to View by, or hidden"
+      description-key="Where the Search in all fields box is shown: in the quick filter toolbar (default), next to View by, or hidden"
       of-type="Enum"
       default-value="toolbar"
       usage="input"
