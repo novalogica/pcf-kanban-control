@@ -62,6 +62,8 @@ export interface Strings {
   // Empty states
   noRecordsFound: string;
   noRecordsForFilters: string;
+  noRecordsFoundHint: string;
+  noRecordsForFiltersHint: string;
   noResultsInColumn: string;
 
   // Filter reset
@@ -83,6 +85,7 @@ export interface Strings {
 
   // Board
   viewByLabel: string;
+  selectOption: string;
   recordLimitReached: (shown: number, total: number) => string;
 }
 
@@ -139,6 +142,8 @@ const en: Strings = {
 
   noRecordsFound: "No records found",
   noRecordsForFilters: "No matches for the current filters",
+  noRecordsFoundHint: "There are no records in this view yet.",
+  noRecordsForFiltersHint: "Try other filters or another search.",
   noResultsInColumn: "No results found",
 
   resetFilters: "Reset filters",
@@ -152,6 +157,7 @@ const en: Strings = {
   cardActionOpenInNewTab: "Open in new tab",
 
   viewByLabel: "View by",
+  selectOption: "Select an option",
   recordLimitReached: (shown, total) =>
     `Showing the first ${shown} of ${total > shown ? total : `more than ${shown}`} records. Narrow the view or its filters to see the rest.`,
 
@@ -212,6 +218,8 @@ const de: Strings = {
 
   noRecordsFound: "Keine Datensätze gefunden",
   noRecordsForFilters: "Keine Treffer für die aktuellen Filter",
+  noRecordsFoundHint: "In dieser Ansicht gibt es noch keine Datensätze.",
+  noRecordsForFiltersHint: "Versuchen Sie andere Filter oder eine andere Suche.",
   noResultsInColumn: "Keine Treffer",
 
   resetFilters: "Filter zurücksetzen",
@@ -225,6 +233,7 @@ const de: Strings = {
   cardActionOpenInNewTab: "In neuem Tab öffnen",
 
   viewByLabel: "Ansicht nach",
+  selectOption: "Option auswählen",
   recordLimitReached: (shown, total) =>
     `Es werden die ersten ${shown} von ${total > shown ? total : `mehr als ${shown}`} Datensätzen angezeigt. Schränken Sie die Ansicht oder ihre Filter ein, um den Rest zu sehen.`,
 
@@ -285,6 +294,8 @@ const pt: Strings = {
 
   noRecordsFound: "Nenhum registo encontrado",
   noRecordsForFilters: "Nenhum resultado para os filtros atuais",
+  noRecordsFoundHint: "Ainda não há registos nesta vista.",
+  noRecordsForFiltersHint: "Experimente outros filtros ou outra pesquisa.",
   noResultsInColumn: "Sem resultados",
 
   resetFilters: "Limpar filtros",
@@ -298,6 +309,7 @@ const pt: Strings = {
   cardActionOpenInNewTab: "Abrir num novo separador",
 
   viewByLabel: "Ver por",
+  selectOption: "Selecione uma opção",
   recordLimitReached: (shown, total) =>
     `A mostrar os primeiros ${shown} de ${total > shown ? total : `mais de ${shown}`} registos. Restrinja a vista ou os filtros para ver os restantes.`,
 

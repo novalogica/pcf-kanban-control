@@ -11,13 +11,13 @@
  */
 
 /** Semantic version: must match ControlManifest.Input.xml. */
-export const CONTROL_VERSION = "1.7.29";
+export const CONTROL_VERSION = "1.7.30";
 
 /** Monotonic build number. Raise by 1 for every step implemented. */
-export const BUILD_NUMBER = 27;
+export const BUILD_NUMBER = 28;
 
 /** Short description of the step just implemented (shown in the console log). */
-export const BUILD_DESCRIPTION = "Search box position, record limit notice, BPF stage cache, pt-PT strings";
+export const BUILD_DESCRIPTION = "Empty state with icon and hint; translated View by placeholder";
 
 /** Formatierte Build-Kennung, z. B. "v1.7.2 (build 1)". */
 export const BUILD_LABEL = `v${CONTROL_VERSION} (build ${BUILD_NUMBER})`;

@@ -13,7 +13,9 @@ const CommandBar = ({ showViews = true, showSearch = false }: { showViews?: bool
       {showViews && (
         <KanbanDropdown 
           key="view-dropdown" 
-          label={getStrings(locale).viewByLabel} 
+          label={getStrings(locale).viewByLabel}
+          placeholder={getStrings(locale).selectOption}
+          
           options={views} 
           selectedOption={activeView}
           onOptionSelected={setActiveView}/>
