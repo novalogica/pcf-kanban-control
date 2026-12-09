@@ -772,6 +772,10 @@
 }
 
 /** Command Bar */
+.kanban-commandar-bar .kanban-quick-filters-search {
+  margin: 0 16px 0 auto;
+}
+
 .kanban-commandar-bar {
   width: 100%;
   display: flex;

@@ -61,6 +61,11 @@ const Board = () => {
     }
   };
 
+  const searchBoxPosition = useMemo(() => {
+    const raw = (context.parameters as { searchBoxPosition?: { raw?: string | null } }).searchBoxPosition?.raw;
+    return raw === "viewBy" || raw === "hidden" ? raw : "toolbar";
+  }, [context.parameters]);
+
   const hideViews = useMemo(() => {
     return context.parameters.hideViewBy?.raw;
   }, [context.parameters.hideViewBy]);
@@ -124,8 +129,10 @@ const Board = () => {
 
   return (
     <div className="main-container">
-      <QuickFilters />
-      {!hideViews && <CommandBar />}
+      <QuickFilters showSearch={searchBoxPosition === "toolbar"} />
+      {(!hideViews || searchBoxPosition === "viewBy") && (
+        <CommandBar showViews={!hideViews} showSearch={searchBoxPosition === "viewBy"} />
+      )}
       <div className="kanban-container">
         <div
           className={`columns-wrapper${expandBoardToFullWidth ? " columns-wrapper--full-width" : ""}`}
