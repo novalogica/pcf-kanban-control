@@ -22,6 +22,8 @@ import { CardInfo } from "./interfaces";
 const QUICK_FILTER_ALL_KEY = "__all__";
 const QUICK_FILTER_EMPTY_KEY = "__empty__";
 const QUICK_FILTERS_STORAGE_PREFIX = "pcf-kanban-quickfilters";
+/** The board needs every record client-side (grouping, filters, search); it stops paging at this many. */
+const MAX_RECORDS = 2500;
 
 /**
  * Filter presets: JSON configuration via component property "Filter presets" (filterPresets).
@@ -179,6 +181,12 @@ const App = ({ context, notificationPosition }: IProps) => {
   const [activeViewEntity, setActiveViewEntity] = useState<ViewEntity | undefined>();
   const [isOpeningEntity, setIsOpeningEntity] = useState(false);
   const [configErrors, setConfigErrors] = useState<ConfigError[]>([]);
+  // Set when the board stopped loading pages at MAX_RECORDS while the view has more.
+  const [recordLimit, setRecordLimit] = useState<{ shown: number; total: number } | null>(null);
+  const stageRefreshIdsRef = useRef<string[]>([]);
+  const markStageRefresh = useCallback((recordId: string) => {
+    stageRefreshIdsRef.current = [...stageRefreshIdsRef.current, recordId];
+  }, []);
   const [configErrorsDismissed, setConfigErrorsDismissed] = useState(false);
   const [quickFilterValues, setQuickFilterValuesState] = useState<Record<string, string | string[] | null>>(
     () =>
@@ -296,8 +304,10 @@ const App = ({ context, notificationPosition }: IProps) => {
 
   // Key for refresh: derived from current records on each render so that
   // after dataset.refresh() the display updates (even when PCF returns the same reference).
-  const datasetRecordsKey =
-    `${Object.keys(dataset.records).length}-${Object.keys(dataset.records).sort().slice(0, 100).join(",")}`;
+  // shortcut: the first 100 ids in server order, not sorted (sorting every id on every render cost O(n log n));
+  // a reorder therefore also changes the key, which only re-runs the card transform.
+  const recordIdsInOrder = Object.keys(dataset.records);
+  const datasetRecordsKey = `${recordIdsInOrder.length}-${recordIdsInOrder.slice(0, 100).join(",")}`;
 
   const quickFilterFieldsParam = (context.parameters as { quickFilterFields?: { raw?: string } }).quickFilterFields?.raw;
   const quickFilterFieldsParsed = useMemo(
@@ -892,11 +902,8 @@ const App = ({ context, notificationPosition }: IProps) => {
       return;
     }
 
-    if (
-      context.parameters.dataset.paging != null &&
-      context.parameters.dataset.paging.hasNextPage == true &&
-      recordIds.length < 2500
-    ) {
+    const paging0 = context.parameters.dataset.paging;
+    if (paging0 != null && paging0.hasNextPage == true && recordIds.length < MAX_RECORDS) {
       // Page-Size fuer das Nachladen hochsetzen: Das Board braucht ALLE Records
       // client-seitig (Gruppierung/Filter/Sortierung/Suche). Die Standard-Page-Size ist
       // durch die Dynamics-Einstellung "Datensaetze pro Seite" auf max. 250 gedeckelt und
@@ -904,10 +911,11 @@ const App = ({ context, notificationPosition }: IProps) => {
       // wenigen Anfragen. setPageSize wird defensiv aufgerufen (nicht in jeder SDK-Version typisiert).
       const paging = context.parameters.dataset.paging as
         typeof context.parameters.dataset.paging & { setPageSize?: (pageSize: number) => void };
-      paging.setPageSize?.(2500);
+      paging.setPageSize?.(MAX_RECORDS);
       paging.loadNextPage();
       return;
     }
+    setRecordLimit(paging0?.hasNextPage ? { shown: recordIds.length, total: paging0.totalResultCount ?? -1 } : null);
 
     // Metadaten erst laden, wenn alle Seiten geladen sind (sonst würde getOptionSets bei
     // jeder Paging-Iteration ausgeführt und verworfen). OptionSets und BPF sind voneinander
@@ -919,7 +927,7 @@ const App = ({ context, notificationPosition }: IProps) => {
       getOptionSets(undefined),
       disableBpf
         ? Promise.resolve([])
-        : getBusinessProcessFlows(dataset.getTargetEntityType(), recordIds),
+        : getBusinessProcessFlows(dataset.getTargetEntityType(), recordIds, stageRefreshIdsRef.current.splice(0)),
     ]);
     const allViews = [...(options ?? []), ...(process ?? [])];
 
@@ -1010,6 +1018,7 @@ const App = ({ context, notificationPosition }: IProps) => {
         draggingRef,
         isOpeningEntity,
         openFormWithLoading,
+        markStageRefresh,
         openEntityInNewTab,
         showOpenInNewTabButton,
         showCreateActivityButton,
@@ -1061,6 +1070,11 @@ const App = ({ context, notificationPosition }: IProps) => {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {recordLimit && (
+          <div className="record-limit-banner" role="status">
+            {strings.recordLimitReached(recordLimit.shown, recordLimit.total)}
           </div>
         )}
         <Board />

@@ -58,6 +58,8 @@ interface IBoardContext {
   isOpeningEntity: boolean,
   /** Opens entity form with loading state; prevents multiple opens */
   openFormWithLoading: (entityName: string, id?: string) => Promise<void>,
+  /** After a BPF card was opened to change its stage: the next refresh re-reads only this record's stage. */
+  markStageRefresh: (recordId: string) => void,
   /** Opens entity record in a new browser tab (_blank). Only used when showOpenInNewTabButton is true. */
   openEntityInNewTab: (entityName: string, id: string) => void,
   /** When true, show the "open in new tab" button on each card (top right). */

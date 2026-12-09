@@ -29,6 +29,7 @@ export const useDnD = (columns: ColumnItem[]) => {
     activeView,
     setColumns,
     openFormWithLoading,
+    markStageRefresh,
     cardMoveValidationFunctionName,
   } = useContext(BoardContext);
   const strings = getStrings(locale);
@@ -113,6 +114,7 @@ export const useDnD = (columns: ColumnItem[]) => {
       // dataset.refresh() mehr.
       try {
         await openFormWithLoading(record.entityName, record.id)
+        markStageRefresh(record.id);
       } catch (e: any) {
         toast.error(e.message);
       }

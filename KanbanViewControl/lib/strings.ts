@@ -80,6 +80,10 @@ export interface Strings {
   // Card field links (aria-label)
   cardAriaEmail: (value: string) => string;
   cardAriaPhone: (value: string) => string;
+
+  // Board
+  viewByLabel: string;
+  recordLimitReached: (shown: number, total: number) => string;
 }
 
 const en: Strings = {
@@ -146,6 +150,10 @@ const en: Strings = {
   cardActionCreateActivity: "Create activity",
   cardActionOpenSharePoint: "Open SharePoint folder",
   cardActionOpenInNewTab: "Open in new tab",
+
+  viewByLabel: "View by",
+  recordLimitReached: (shown, total) =>
+    `Showing the first ${shown} of ${total > shown ? total : `more than ${shown}`} records. Narrow the view or its filters to see the rest.`,
 
   cardAriaEmail: (value) => `Email: ${value}`,
   cardAriaPhone: (value) => `Call: ${value}`,
@@ -216,8 +224,85 @@ const de: Strings = {
   cardActionOpenSharePoint: "SharePoint-Ordner öffnen",
   cardActionOpenInNewTab: "In neuem Tab öffnen",
 
+  viewByLabel: "Ansicht nach",
+  recordLimitReached: (shown, total) =>
+    `Es werden die ersten ${shown} von ${total > shown ? total : `mehr als ${shown}`} Datensätzen angezeigt. Schränken Sie die Ansicht oder ihre Filter ein, um den Rest zu sehen.`,
+
   cardAriaEmail: (value) => `E-Mail: ${value}`,
   cardAriaPhone: (value) => `Anrufen: ${value}`,
+};
+
+const pt: Strings = {
+  dateFilterAll: "(Todos)",
+  dateFilterToday: "Hoje",
+  dateFilterLast7: "Últimos 7 dias",
+  dateFilterLast30: "Últimos 30 dias",
+  dateFilterCurrentMonth: "Mês atual",
+  dateFilterCurrentYear: "Ano atual",
+  dateFilterCurrentWeek: "Semana atual",
+  dateFilterNextWeek: "Próxima semana",
+  dateFilterNextMonth: "Próximo mês",
+  dateFilterCustomRange: "Intervalo personalizado",
+  dateFilterFrom: "De",
+  dateFilterTo: "Até",
+  dateFilterStartAria: "Selecione a data de início",
+  dateFilterEndAria: "Selecione a data de fim",
+
+  numberFilterAll: "(Todos)",
+  numberFilterGreaterThan: "Maior que",
+  numberFilterLessThan: "Menor que",
+  numberFilterGreaterOrEqual: "Maior ou igual a",
+  numberFilterLessOrEqual: "Menor ou igual a",
+  numberFilterBetween: "Entre",
+  numberFilterValuePlaceholder: "Valor",
+  numberFilterValueAriaLabel: "Valor numérico",
+  numberFilterMinPlaceholder: "Mín.",
+  numberFilterMinAriaLabel: "Valor mínimo",
+  numberFilterMaxPlaceholder: "Máx.",
+  numberFilterMaxAriaLabel: "Valor máximo",
+
+  quickFilterAll: "(Todos)",
+  quickFilterEmpty: "(Vazio)",
+  quickFiltersMoreFilters: "Mais filtros",
+  quickFiltersMoreFiltersOpen: "Abrir mais filtros",
+  quickFiltersSearchPlaceholder: "Pesquisar em todos os campos…",
+  quickFiltersSearchAriaLabel: "Pesquisar em todos os campos do cartão",
+  quickFiltersAriaLabel: "Filtros rápidos e pesquisa",
+  sortByLabel: "Ordenar por",
+  sortNone: "(Nenhum)",
+  sortAscending: "Ascendente",
+  sortDescending: "Descendente",
+  filterPresetLabel: "Filtro predefinido",
+  filterPresetNone: "(Sem filtro predefinido)",
+
+  toastSaving: "A guardar...",
+  toastSuccessMoved: (columnName) => `Movido para ${columnName} 🎉`,
+  toastUnallocated: "Sem coluna",
+  toastValidationFunctionNotFound: "A função de validação da movimentação não está disponível. Verifique se o web resource está carregado e se o caminho da função está correto.",
+
+  loadingLabel: "A carregar...",
+  openingRecordLabel: "A abrir o registo...",
+
+  noRecordsFound: "Nenhum registo encontrado",
+  noRecordsForFilters: "Nenhum resultado para os filtros atuais",
+  noResultsInColumn: "Sem resultados",
+
+  resetFilters: "Limpar filtros",
+
+  configErrorsTitle: "Erros de configuração:",
+  configErrorsHint: "A configuração do controlo é inválida. Peça a um administrador para rever as propriedades indicadas.",
+  configErrorsDismiss: "Fechar",
+
+  cardActionCreateActivity: "Criar atividade",
+  cardActionOpenSharePoint: "Abrir pasta do SharePoint",
+  cardActionOpenInNewTab: "Abrir num novo separador",
+
+  viewByLabel: "Ver por",
+  recordLimitReached: (shown, total) =>
+    `A mostrar os primeiros ${shown} de ${total > shown ? total : `mais de ${shown}`} registos. Restrinja a vista ou os filtros para ver os restantes.`,
+
+  cardAriaEmail: (value) => `Email: ${value}`,
+  cardAriaPhone: (value) => `Ligar: ${value}`,
 };
 
 const stringsByLocale: Record<string, Strings> = {
@@ -226,6 +311,8 @@ const stringsByLocale: Record<string, Strings> = {
   "en-GB": en,
   de,
   "de-DE": de,
+  pt, // pt-PT; also the fallback for other Portuguese variants
+  "pt-PT": pt,
 };
 
 /**
@@ -255,6 +342,7 @@ const LCID_TO_LOCALE: Record<number, string> = {
   1044: "nb",
   1045: "pl",
   1046: "pt",
+  2070: "pt-PT",
   1048: "ro",
   1049: "ru",
   1050: "hr",
