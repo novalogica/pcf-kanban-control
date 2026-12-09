@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useContext, useMemo } from "react";
+import { Icon } from "@fluentui/react/lib/Icon";
 import { CommandBar, Column, QuickFilters } from "..";
 import {
   DragDropContext,
@@ -148,14 +149,16 @@ const Board = () => {
           ) : (
             columnsContent
           )}
-          {visibleColumns.length === 0 && (
-            <div className="no-columns">
-              <div className="no-data-content">
-                <span className="no-data-text">{filtersActive ? strings.noRecordsForFilters : strings.noRecordsFound}</span>
-              </div>
-            </div>
-          )}
         </div>
+        {visibleColumns.length === 0 && (
+          <div className="no-columns">
+            <div className="no-data-content" role="status">
+              <Icon iconName={filtersActive ? "SearchIssue" : "Inbox"} className="no-data-icon" aria-hidden="true" />
+              <span className="no-data-text">{filtersActive ? strings.noRecordsForFilters : strings.noRecordsFound}</span>
+              <span className="no-data-hint">{filtersActive ? strings.noRecordsForFiltersHint : strings.noRecordsFoundHint}</span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
