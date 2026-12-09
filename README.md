@@ -12,12 +12,13 @@ This **PowerApps Component Framework (PCF)** control enables users to visualize 
 - Supports **business process flows** and **Choice** columns.
 - Drag-and-drop functionality.
 - **Progressive loading**: Only a configurable number of cards per column are shown initially; more load when scrolling down (reduces DOM size and improves performance).
+- **Up to 2,500 records**: The board loads every record of the view client-side (grouping, filters, search) up to 2,500. When the view has more, a notice above the board says how many are shown; narrow the view or its filters to see the rest.
 - Lookup column support (including Persona-style display).
 - **Quick filter** dropdowns and **custom sort** fields (configurable).
 - **Date/time quick filters**: For DateTime and DateOnly fields, special filter options (Today, Last 7 days, Last 30 days, Custom range) with Fluent UI DatePicker.
 - **Number/currency quick filters**: For numeric and currency fields, filter by Greater than, Less than, Greater/Less or equal, Between (min/max) with Fluent UI.
 - Toast notifications for value updates.
-- **Internationalization**: The control adapts to the app language (user's language setting); UI strings are localized (e.g. English, German).
+- **Internationalization**: The control adapts to the app language (user's language setting); UI strings are localized in English, German and Portuguese (pt-PT, also used for other Portuguese variants); other languages fall back to English.
 
 ## 🚀 Usage
 
@@ -34,6 +35,7 @@ All configurable properties come from the Control Manifest. Invalid JSON in text
   - [Filter out Business Process Flows](#filter-out-business-process-flows)
   - [Business Process Flow Step Order](#business-process-flow-step-order)
   - [Hide View By if default View By set?](#hide-view-by-if-default-view-by-set)
+  - [Search box position](#search-box-position)
 - [Board layout & behaviour](#board-layout--behaviour)
   - [Allow moving cards](#allow-moving-cards)
   - [Card move validation function](#card-move-validation-function)
@@ -124,6 +126,16 @@ Use the stage **display name** as `id`. In the control configuration: *View > Cu
 **Type:** Yes/No
 
 When **Yes**, the "View type" dropdown is hidden **only if** a default view (Default View By) is configured. Useful for a fixed board with a single view. Default: **No**.
+
+---
+
+### Search box position
+**Type:** Choice
+
+Where the **Search in all fields** box is shown:
+- **Quick filter toolbar** (default): in the toolbar above the board, with the quick filters, presets and sort.
+- **Next to View by**: on the same row as the View by dropdown. When the toolbar then has nothing else to show (no quick filters, presets or sort fields), it is hidden, so the board has no empty row.
+- **Hidden**: no search box.
 
 ---
 
@@ -788,11 +800,12 @@ You can still use standard **Edit Columns** and **Edit Filters** functionality.
 ### 🔹 Additional Notes
 - Lookup columns remain accessible from the card.
 - Dragging a card to another column triggers a toast message indicating **success** or **failure** of the update.
-- If the selected **View Type** is linked to a **business process flow**, the record will **not** move directly to another column. Instead, a popup will open, requiring a **manual stage update**.
+- If the selected **View Type** is linked to a **business process flow**, the record will **not** move directly to another column. Instead, a popup will open, requiring a **manual stage update**. When it closes, the board re-reads that record's stage only; use the column header's refresh button to reload every record (e.g. to see other users' changes).
+- Business process flow stages are read in batches of 100 records, at most 4 requests at a time, to stay clear of Dataverse API throttling.
 
 ### Configuration errors
 
-If a JSON property contains invalid JSON, the control shows a **Configuration errors** banner above the board with the property name and error message. Properties validated as JSON: **Filter out Business Process Flows**, **Business Process Flow Step Order**, **Fields visible per stage (phase)**, **Field display names on card**, **Field highlights**, **Field widths on card**, **Filter presets**. For **Quick filter fields** and **Sort fields**, an error is only reported when the value starts with `[` but is not valid JSON; otherwise comma-separated parsing is used. Fix the value in the control configuration to clear the banner.
+If a JSON property contains invalid JSON, the control shows a **Configuration errors** banner above the board with the property name and error message. Properties validated as JSON: **Filter out Business Process Flows**, **Business Process Flow Step Order**, **Fields visible per stage (phase)**, **Field display names on card**, **Field highlights**, **Field widths on card**, **Filter presets**. For **Quick filter fields** and **Sort fields**, an error is only reported when the value starts with `[` but is not valid JSON; otherwise comma-separated parsing is used. Fix the value in the control configuration to clear the banner. The banner also reports **businessProcessFlows** when the stages of the business process flows cannot be loaded (for example after API throttling); the business process flow views are missing until a refresh succeeds.
 
 ## 📦 Deployment
 

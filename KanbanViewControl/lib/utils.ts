@@ -373,9 +373,9 @@ export function parseFieldDisplayNames(
 }
 
 /**
- * Parst eine Feldnamen-Liste in ein Set. Akzeptiert ein JSON-Array (z. B. ["a","b"])
- * oder eine kommagetrennte Liste (z. B. "a,b"). Bei einem JSON-Parse-Fehler eines mit "["
- * beginnenden Strings wird ein Config-Fehler gemeldet und auf CSV-Interpretation zurückgefallen.
+ * Parses a list of field names into a Set. Accepts a JSON array (e.g. ["a","b"])
+ * or a comma separated list (e.g. "a,b"). When a string starting with "[" fails to
+ * parse as JSON, a config error is reported and it falls back to the CSV reading.
  */
 export function parseFieldNameSet(
     raw: string | undefined | null,
@@ -400,7 +400,7 @@ export function parseFieldNameSet(
     }
 }
 
-/** True, wenn ein Quick-Filter-Wert als "aktiv" zählt (nicht null, nicht leer). */
+/** True when a quick filter value counts as "active" (not null, not empty). */
 export function isQuickFilterActive(value: string | string[] | null | undefined): boolean {
     if (value == null) return false;
     if (Array.isArray(value)) return value.length > 0;
@@ -408,9 +408,9 @@ export function isQuickFilterActive(value: string | string[] | null | undefined)
 }
 
 /**
- * True, wenn aktuell irgendein Filter greift: Suchbegriff, ausgewähltes Preset
- * oder mindestens ein gesetzter Quick-Filter. Genutzt für den "Filter zurücksetzen"-
- * Button und die differenzierte Leerzustandsmeldung.
+ * True when any filter applies: a search term, a selected preset
+ * or at least one quick filter set. Used for the "Reset filters"
+ * button and the more specific empty-state message.
  */
 export function hasActiveFilters(
     quickFilterValues: Record<string, string | string[] | null>,

@@ -29,6 +29,7 @@ export const useDnD = (columns: ColumnItem[]) => {
     activeView,
     setColumns,
     openFormWithLoading,
+    markStageRefresh,
     cardMoveValidationFunctionName,
   } = useContext(BoardContext);
   const strings = getStrings(locale);
@@ -108,11 +109,12 @@ export const useDnD = (columns: ColumnItem[]) => {
     }
 
     if(activeView?.type === "BPF"){
-      // BPF: Stage wird im Formular geaendert (kein optimistischer Move). Das einmalige
-      // Neuladen uebernimmt der Aufrufer (Board) anhand von shouldRefresh -> kein doppeltes
-      // dataset.refresh() mehr.
+      // BPF: the stage is changed in the form (no optimistic move). The single
+      // reload is done by the caller (Board) through shouldRefresh -> no double
+      // dataset.refresh().
       try {
         await openFormWithLoading(record.entityName, record.id)
+        markStageRefresh(record.id);
       } catch (e: any) {
         toast.error(e.message);
       }
@@ -124,13 +126,13 @@ export const useDnD = (columns: ColumnItem[]) => {
     const destinationColumn = columns.find(c => c.id == result.destination?.droppableId);
     const sourceCard = sourceColumn?.cards?.find(i => i.id === itemId);
 
-    // SYNCHRON und als Erstes: optimistisches Verschieben, damit @hello-pangea/dnd die
-    // Karte an der Zielposition einrasten lässt. Passiert der State-Update erst nach einem
-    // await (Validierung/Speichern), animiert die Bibliothek die Karte sichtbar zurück.
+    // SYNCHRONOUS and first: the optimistic move, so @hello-pangea/dnd lets the
+    // card snap into its target position. If the state update came only after an
+    // await (validation/save), the library would visibly animate the card back.
     const movedCards = moveCard(columns, sourceCard, result);
     setColumns(movedCards ?? []);
 
-    // Verschieben innerhalb derselben Spalte: nur Neuordnung, kein Speichern, kein Reload.
+    // Move within the same column: reorder only, no save, no reload.
     if (sourceColumn?.id === destinationColumn?.id) {
       return { shouldRefresh: false };
     }
@@ -138,7 +140,7 @@ export const useDnD = (columns: ColumnItem[]) => {
     const updateFieldName = Object.keys(record.update ?? {})[0];
     const newValue = updateFieldName ? record.update[updateFieldName] : undefined;
 
-    // Optionale Validierung NACH dem optimistischen Move; bei Ablehnung Rollback.
+    // Optional validation AFTER the optimistic move; roll back when it is rejected.
     const validation = await runCardMoveValidator({
       recordId: record.id,
       entityName: record.entityName,
@@ -156,7 +158,7 @@ export const useDnD = (columns: ColumnItem[]) => {
       if (validation.message) {
         toast.error(validation.message);
       }
-      setColumns(columns); // Rollback auf den Ausgangszustand
+      setColumns(columns); // Roll back to the starting state
       return { shouldRefresh: false };
     }
 
@@ -171,18 +173,18 @@ export const useDnD = (columns: ColumnItem[]) => {
     );
 
     if (!response) {
-      setColumns(columns); // Rollback: Karte zurück in die Ausgangsspalte
+      setColumns(columns); // Roll back: card back into its starting column
       return { shouldRefresh: false };
     }
 
     if (updateFieldName) {
-      // Gruppierungsfeld auf der Karte auf den neuen Spaltenwert setzen
-      // (bis dataset.refresh die serverseitige Wahrheit nachliefert).
+      // Set the grouping field on the card to the new column value
+      // (until dataset.refresh brings the server's truth).
       (sourceCard![updateFieldName] as CardInfo).value = destinationColumn?.title as string;
     }
 
-    // Nur bei tatsaechlich persistiertem Spaltenwechsel neu laden (Server-Wahrheit /
-    // ggf. Plugin-Nebeneffekte). Der optimistische Move steht bereits.
+    // Reload only after a column change that was actually saved (server truth /
+    // possible plugin side effects). The optimistic move is already in place.
     return { shouldRefresh: true };
   };
 

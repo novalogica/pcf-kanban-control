@@ -18,139 +18,10 @@ import { getClientUrl, loadWebResourceScript } from "./lib/load-validation-scrip
 import { Spinner, SpinnerSize } from "@fluentui/react";
 import { IDropdownOption } from "@fluentui/react/lib/Dropdown";
 import { CardInfo } from "./interfaces";
+import { QUICK_FILTER_ALL_KEY, QUICK_FILTER_EMPTY_KEY, QUICK_FILTERS_STORAGE_PREFIX, FILTER_PRESET_PLACEHOLDER_CURRENT_USER, loadStoredQuickFilters, getQuickFilterComparableValue, getCardSortKey, parseDefaultSort, parseQuickFilterFieldsRaw } from "./lib/quick-filters";
 
-const QUICK_FILTER_ALL_KEY = "__all__";
-const QUICK_FILTER_EMPTY_KEY = "__empty__";
-const QUICK_FILTERS_STORAGE_PREFIX = "pcf-kanban-quickfilters";
-
-/**
- * Filter presets: JSON configuration via component property "Filter presets" (filterPresets).
- * Format: Array of { id: string, label: string, filters: Record<fieldLogicalName, filterValue> }.
- * filterValue must match the values in the quick filter dropdowns.
- *
- * Placeholder for current user (e.g. for ownerid in "My Opportunities"):
- * Use "{{currentUser}}" in filters – replaced at runtime by the display name
- * of the signed-in user (Dataverse systemuser.fullname).
- *
- * Example for the property in the form editor:
- * [{"id":"open","label":"Open","filters":{"statuscode":"1"}},{"id":"my-opportunities","label":"My Opportunities","filters":{"ownerid":"{{currentUser}}"}}]
- */
-
-/** Placeholder in filter presets: replaced by the current user's display name (e.g. for ownerid). */
-const FILTER_PRESET_PLACEHOLDER_CURRENT_USER = "{{currentUser}}";
-
-interface StoredQuickFilters {
-  quickFilterValues: Record<string, string | string[] | null>;
-  searchKeyword: string;
-  sortByField: string | null;
-  sortDirection: SortDirection;
-  selectedFilterPresetId: string | null;
-}
-
-function loadStoredQuickFilters(storageKey: string): StoredQuickFilters | null {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
-    if (!parsed || typeof parsed !== "object") return null;
-    const qfv = parsed.quickFilterValues;
-    const presetId =
-      parsed.selectedFilterPresetId !== undefined && parsed.selectedFilterPresetId !== null
-        ? String(parsed.selectedFilterPresetId)
-        : null;
-    return {
-      quickFilterValues:
-        qfv && typeof qfv === "object" && qfv !== null && !Array.isArray(qfv)
-          ? (qfv as Record<string, string | string[] | null>)
-          : {},
-      searchKeyword: typeof parsed.searchKeyword === "string" ? parsed.searchKeyword : "",
-      sortByField:
-        parsed.sortByField !== undefined && parsed.sortByField !== null
-          ? String(parsed.sortByField)
-          : null,
-      sortDirection:
-        parsed.sortDirection === "asc" || parsed.sortDirection === "desc"
-          ? (parsed.sortDirection as SortDirection)
-          : "asc",
-      selectedFilterPresetId: presetId,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function getQuickFilterComparableValue(fieldValue: unknown): string {
-  if (fieldValue == null || fieldValue === "") return "";
-  if (typeof fieldValue === "object" && fieldValue !== null && "value" in fieldValue) {
-    const v = (fieldValue as CardInfo).value;
-    if (v == null) return "";
-    if (typeof v === "object" && v !== null && "name" in v) return String((v as { name?: string }).name ?? "");
-    return String(v);
-  }
-  return String(fieldValue);
-}
-
-/** Sortier-Schlüssel pro Karte: leer = immer ans Ende (unabhängig von asc/desc). */
-function getCardSortKey(card: Record<string, unknown>, sortByField: string): { comparable: number | string; empty: boolean } {
-  // Rohwert nutzen, falls vorhanden (in filterRecords als `${field}Raw` für Zahl-/
-  // Währungs- und Datumsfelder gesetzt) -> korrekte numerische bzw. chronologische
-  // Sortierung statt eines formatierten Strings wie "1.234,56 €" oder "14.07.2026".
-  const raw = card[`${sortByField}Raw`];
-  if (typeof raw === "number" && !Number.isNaN(raw)) {
-    return { comparable: raw, empty: false };
-  }
-  if (raw instanceof Date) {
-    return { comparable: raw.getTime(), empty: false };
-  }
-  // Fallback: formatierter Textwert (String-Vergleich, numeric-aware in handleViewChange).
-  const va = getQuickFilterComparableValue(card[sortByField]);
-  const empty = va == null || String(va).trim() === "";
-  return { comparable: va ?? "", empty };
-}
-
-interface DefaultSortConfig {
-  field: string | null;
-  direction: SortDirection;
-}
-
-function parseDefaultSort(raw: string | undefined): DefaultSortConfig {
-  if (!raw?.trim()) return { field: null, direction: "asc" };
-  try {
-    const o = JSON.parse(raw.trim()) as { field?: string; direction?: string };
-    const field =
-      o?.field != null && typeof o.field === "string" && o.field.trim()
-        ? o.field.trim()
-        : null;
-    const direction =
-      o?.direction === "desc" || o?.direction === "asc" ? o.direction : "asc";
-    return { field, direction };
-  } catch {
-    return { field: null, direction: "asc" };
-  }
-}
-
-function parseQuickFilterFieldsRaw(
-  raw: string | undefined,
-  reportError: (property: string, message: string) => void,
-  clearError: (property: string) => void,
-  propertyName: string
-): string[] {
-  if (!raw?.trim()) return [];
-  const trimmed = raw.trim();
-  try {
-    if (trimmed.startsWith("[")) {
-      const arr = JSON.parse(trimmed) as unknown;
-      clearError(propertyName);
-      return Array.isArray(arr) ? arr.map((s) => String(s).trim()).filter(Boolean) : [];
-    }
-    return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
-  } catch (e) {
-    if (trimmed.startsWith("[")) {
-      reportError(propertyName, e instanceof Error ? e.message : String(e));
-    }
-    return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
-  }
-}
+/** The board needs every record client-side (grouping, filters, search); it stops paging at this many. */
+const MAX_RECORDS = 2500;
 
 interface IProps {
   context: ComponentFramework.Context<IInputs>;
@@ -164,8 +35,11 @@ interface IProps {
 }
 
 const App = ({ context, notificationPosition }: IProps) => {
-  // Local-Storage-Scope: gespeicherte Quick-Filter je Entitaet UND View trennen, damit
-  // verschiedene Board-Instanzen unterschiedlicher Entitaeten ihre Filter nicht teilen.
+  // A property's raw value; read into plain variables so hook dependencies stay simple and checkable.
+  const rawParam = (name: string): unknown =>
+    (context.parameters as unknown as Record<string, { raw?: unknown } | undefined>)[name]?.raw;
+  // Local storage scope: keep stored quick filters per table AND view, so board
+  // instances on different tables do not share their filters.
   const viewId = (context.parameters?.dataset as { getViewId?: () => string })?.getViewId?.() ?? "";
   const storageEntityType = (context.parameters?.dataset as { getTargetEntityType?: () => string })?.getTargetEntityType?.() ?? "";
   const quickFiltersStorageKey =
@@ -179,6 +53,12 @@ const App = ({ context, notificationPosition }: IProps) => {
   const [activeViewEntity, setActiveViewEntity] = useState<ViewEntity | undefined>();
   const [isOpeningEntity, setIsOpeningEntity] = useState(false);
   const [configErrors, setConfigErrors] = useState<ConfigError[]>([]);
+  // Set when the board stopped loading pages at MAX_RECORDS while the view has more.
+  const [recordLimit, setRecordLimit] = useState<{ shown: number; total: number } | null>(null);
+  const stageRefreshIdsRef = useRef<string[]>([]);
+  const markStageRefresh = useCallback((recordId: string) => {
+    stageRefreshIdsRef.current = [...stageRefreshIdsRef.current, recordId];
+  }, []);
   const [configErrorsDismissed, setConfigErrorsDismissed] = useState(false);
   const [quickFilterValues, setQuickFilterValuesState] = useState<Record<string, string | string[] | null>>(
     () =>
@@ -191,12 +71,10 @@ const App = ({ context, notificationPosition }: IProps) => {
       ? (loadStoredQuickFilters(quickFiltersStorageKey)?.searchKeyword ?? "")
       : ""
   );
+  const defaultSortRaw = rawParam("defaultSort");
   const defaultSortConfig = useMemo(
     () =>
-      parseDefaultSort(
-        (context.parameters as { defaultSort?: { raw?: string } }).defaultSort?.raw
-      ),
-    [(context.parameters as { defaultSort?: { raw?: string } }).defaultSort?.raw]
+      parseDefaultSort(defaultSortRaw as string | undefined), [defaultSortRaw]
   );
 
   const sortFieldsParamForInit = (context.parameters as { sortFields?: { raw?: string } })
@@ -236,26 +114,28 @@ const App = ({ context, notificationPosition }: IProps) => {
   const prevViewIdRef = useRef<string | null>(null);
   const draggingRef = useRef(false);
   const openingRef = useRef(false);
-  // Ob beim ersten Laden bereits ein gespeicherter Filterzustand existierte. Nur wenn NICHT,
-  // wird ein als default markiertes Filter-Preset automatisch angewendet (Standardfilter).
+  // Whether a stored filter state existed at first load. Only when it did NOT is a
+  // filter preset marked as default applied automatically (default filter).
   const hadStoredFilterStateRef = useRef<boolean>(
     quickFiltersStorageKey ? loadStoredQuickFilters(quickFiltersStorageKey) !== null : false
   );
   const appliedDefaultPresetRef = useRef(false);
 
+  const cardMoveValidationFunctionRaw = rawParam("cardMoveValidationFunction");
   const cardMoveValidationFunctionName = useMemo(() => {
-    const raw = (context.parameters as { cardMoveValidationFunction?: { raw?: string } }).cardMoveValidationFunction?.raw;
+    const raw = cardMoveValidationFunctionRaw;
     if (typeof raw !== "string") return undefined;
     const trimmed = raw.trim();
     return trimmed || undefined;
-  }, [(context.parameters as { cardMoveValidationFunction?: { raw?: string } }).cardMoveValidationFunction?.raw]);
+  }, [cardMoveValidationFunctionRaw]);
 
+  const cardMoveValidationScriptRaw = rawParam("cardMoveValidationScript");
   const cardMoveValidationScriptName = useMemo(() => {
-    const raw = (context.parameters as { cardMoveValidationScript?: { raw?: string } }).cardMoveValidationScript?.raw;
+    const raw = cardMoveValidationScriptRaw;
     if (typeof raw !== "string") return undefined;
     const trimmed = raw.trim();
     return trimmed || undefined;
-  }, [(context.parameters as { cardMoveValidationScript?: { raw?: string } }).cardMoveValidationScript?.raw]);
+  }, [cardMoveValidationScriptRaw]);
 
   useEffect(() => {
     if (!cardMoveValidationScriptName) return;
@@ -296,8 +176,10 @@ const App = ({ context, notificationPosition }: IProps) => {
 
   // Key for refresh: derived from current records on each render so that
   // after dataset.refresh() the display updates (even when PCF returns the same reference).
-  const datasetRecordsKey =
-    `${Object.keys(dataset.records).length}-${Object.keys(dataset.records).sort().slice(0, 100).join(",")}`;
+  // shortcut: the first 100 ids in server order, not sorted (sorting every id on every render cost O(n log n));
+  // a reorder therefore also changes the key, which only re-runs the card transform.
+  const recordIdsInOrder = Object.keys(dataset.records);
+  const datasetRecordsKey = `${recordIdsInOrder.length}-${recordIdsInOrder.slice(0, 100).join(",")}`;
 
   const quickFilterFieldsParam = (context.parameters as { quickFilterFields?: { raw?: string } }).quickFilterFields?.raw;
   const quickFilterFieldsParsed = useMemo(
@@ -373,14 +255,15 @@ const App = ({ context, notificationPosition }: IProps) => {
     }
   }, [filterPresetsParam, reportConfigError, clearConfigError]);
 
+  const fieldDisplayNamesRaw = rawParam("fieldDisplayNamesOnCard");
   const fieldDisplayNamesOnCardMap = useMemo(
     () => parseFieldDisplayNames(
-      (context.parameters as { fieldDisplayNamesOnCard?: { raw?: string } }).fieldDisplayNamesOnCard?.raw,
+      fieldDisplayNamesRaw as string | undefined,
       locale,
       reportConfigError,
       clearConfigError,
     ),
-    [(context.parameters as { fieldDisplayNamesOnCard?: { raw?: string } }).fieldDisplayNamesOnCard?.raw, locale, reportConfigError, clearConfigError]
+    [fieldDisplayNamesRaw, locale, reportConfigError, clearConfigError]
   );
 
   const quickFilterFieldsConfig = useMemo((): QuickFilterFieldConfig[] => {
@@ -502,10 +385,10 @@ const App = ({ context, notificationPosition }: IProps) => {
     [filterPresetsConfig, quickFilterFieldsConfig, currentUserDisplayName]
   );
 
-  // Standardfilter: Ein mit "default": true markiertes Preset wird beim ersten Laden
-  // automatisch angewendet, sofern noch kein gespeicherter Filterzustand existierte.
-  // Danach hat der gespeicherte Zustand des Nutzers Vorrang. Der {{currentUser}}-Platzhalter
-  // wird ggf. vom bestehenden Re-Apply-Effekt ergänzt, sobald der Nutzername geladen ist.
+  // Default filter: a preset marked "default": true is applied at first load,
+  // as long as no stored filter state existed yet.
+  // After that the user's stored state wins. The {{currentUser}} placeholder
+  // is filled in by the existing re-apply effect once the user name has loaded.
   useEffect(() => {
     if (hadStoredFilterStateRef.current || appliedDefaultPresetRef.current) return;
     const defaultPreset = filterPresetsConfig.find((p) => p.default);
@@ -514,26 +397,27 @@ const App = ({ context, notificationPosition }: IProps) => {
     applyFilterPreset(defaultPreset.id);
   }, [filterPresetsConfig, applyFilterPreset]);
 
+  // Forget reported config errors whenever one of the parsed properties changes.
+  const configSignature = [
+    "filteredBusinessProcessFlows",
+    "businessProcessFlowStepOrder",
+    "hiddenFieldsOnCard",
+    "htmlFieldsOnCard",
+    "allowedHtmlTagsOnCard",
+    "allowedHtmlAttributesOnCard",
+    "booleanFieldHighlights",
+    "fieldWidthsOnCard",
+    "showEmailAndPhoneAsLinks",
+    "ellipsisFieldsOnCard",
+    "lineBreakFieldsOnCard",
+    "fieldMaxHeightOnCard",
+    "fieldDisplayNamesOnCard",
+    "quickFilterFields",
+    "sortFields"
+  ].map((name) => String(rawParam(name) ?? "")).join("") + `${filterPresetsParam ?? ""}`;
   useEffect(() => {
     reportedConfigErrorsRef.current.clear();
-  }, [
-    context.parameters.filteredBusinessProcessFlows?.raw,
-    context.parameters.businessProcessFlowStepOrder?.raw,
-    (context.parameters as { hiddenFieldsOnCard?: { raw?: string } }).hiddenFieldsOnCard?.raw,
-    (context.parameters as { htmlFieldsOnCard?: { raw?: string } }).htmlFieldsOnCard?.raw,
-    (context.parameters as { allowedHtmlTagsOnCard?: { raw?: string } }).allowedHtmlTagsOnCard?.raw,
-    (context.parameters as { allowedHtmlAttributesOnCard?: { raw?: string } }).allowedHtmlAttributesOnCard?.raw,
-    (context.parameters as { booleanFieldHighlights?: { raw?: string } }).booleanFieldHighlights?.raw,
-    (context.parameters as { fieldWidthsOnCard?: { raw?: string } }).fieldWidthsOnCard?.raw,
-    (context.parameters as { showEmailAndPhoneAsLinks?: { raw?: boolean } }).showEmailAndPhoneAsLinks?.raw,
-    (context.parameters as { ellipsisFieldsOnCard?: { raw?: string } }).ellipsisFieldsOnCard?.raw,
-    (context.parameters as { lineBreakFieldsOnCard?: { raw?: string } }).lineBreakFieldsOnCard?.raw,
-    (context.parameters as { fieldMaxHeightOnCard?: { raw?: string } }).fieldMaxHeightOnCard?.raw,
-    (context.parameters as { fieldDisplayNamesOnCard?: { raw?: string } }).fieldDisplayNamesOnCard?.raw,
-    (context.parameters as { quickFilterFields?: { raw?: string } }).quickFilterFields?.raw,
-    (context.parameters as { sortFields?: { raw?: string } }).sortFields?.raw,
-    filterPresetsParam,
-  ]);
+  }, [configSignature]);
 
   // Load current user display name (for {{currentUser}} placeholder in filter presets)
   useEffect(() => {
@@ -626,9 +510,9 @@ const App = ({ context, notificationPosition }: IProps) => {
   const filterRecords = useCallback(
     (activeView: ViewItem, quickFilterFieldsList: string[]) => {
       const columns = dataset.columns;
-      // Vorab-Lookups (einmal pro Aufruf) statt find() pro Record -> vermeidet O(n^2):
-      // - Stage pro Record-Id (nur bei BPF-Views)
-      // - Spalte pro Feldname (für die Quick-Filter-Felder)
+      // Lookups built once per call instead of find() per record -> avoids O(n^2):
+      // - stage per record id (BPF views only)
+      // - column per field name (for the quick filter fields)
       const bpfStageById =
         activeView.type === "BPF" && activeView.records
           ? new Map(activeView.records.map((r) => [r.id, r.stageName]))
@@ -636,14 +520,14 @@ const App = ({ context, notificationPosition }: IProps) => {
       const columnByName = new Map(columns.map((c) => [c.name, c]));
 
       return Object.entries(dataset.records).map(([id, record]) => {
-        // Mutierendes Zielobjekt statt {...acc}-Spread pro Spalte (vermeidet O(columns^2)).
+        // Mutate one target object instead of a {...acc} spread per column (avoids O(columns^2)).
         const cardData: Record<string, unknown> = { id };
 
         columns.forEach((col, index) => {
           if (col.name === activeView.key) {
-            // Zuordnung über die numerische OptionSet-ID (sprachunabhängig), nicht über
-            // das angezeigte Label. Damit ist die Spaltenzuordnung unabhängig davon, in
-            // welcher Sprache die stringmap-Werte gepflegt/übersetzt sind.
+            // Match on the numeric option set value (language independent), not on the
+            // displayed label, so the column a card lands in does not depend on the language
+            // the stringmap values are maintained or translated in.
             const rawValue = record.getValue(col.name);
             const targetColumn =
               activeView.columns !== undefined
@@ -698,10 +582,10 @@ const App = ({ context, notificationPosition }: IProps) => {
           }
         }
 
-        // Vorberechneter, bereits lowercased Suchtext: nur formatierte Werte, KEINE
-        // Raw-Duplikate (Date/Zahl) und kein id/column. Vermeidet, dass die Suche pro
-        // Eingabe den Text jeder Karte neu zusammenbaut, und verhindert Fehltreffer auf
-        // Roh-Datumsstrings (z. B. "GMT", englische Monatsnamen).
+        // Precomputed, already lowercased search text: formatted values only, NO
+        // raw duplicates (date/number) and no id/column. Saves rebuilding every card's text
+        // on each keystroke, and avoids false hits on
+        // raw date strings (e.g. "GMT", English month names).
         const searchParts: string[] = [];
         for (const key of Object.keys(cardData)) {
           if (key === "id" || key === "column" || key.endsWith("Raw")) continue;
@@ -715,19 +599,20 @@ const App = ({ context, notificationPosition }: IProps) => {
     [dataset.records, dataset.columns]
   );
 
-  // Rohtransformation Record -> Karte, memoisiert: läuft NUR neu, wenn sich Daten
-  // (filterRecords hängt an dataset.records/columns), View oder Quick-Filter-Felder
-  // ändern. NICHT bei Filter-/Sortier-/Sucheingaben -> Karten-Objekte bleiben
-  // referenzstabil (Voraussetzung für React.memo an den Karten).
+  // Raw record -> card transform, memoised: re-runs ONLY when the data
+  // (filterRecords depends on dataset.records/columns), the view or the quick filter fields
+  // change. NOT on filter/sort/search input -> card objects keep
+  // their identity (needed for React.memo on the cards).
   const transformedCards = useMemo<Record<string, unknown>[]>(() => {
     if (activeView === undefined || activeView.columns === undefined) return [];
     return filterRecords(activeView, quickFilterFieldsParsed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- datasetRecordsKey re-runs the transform when PCF keeps the records reference after a refresh
   }, [filterRecords, activeView, quickFilterFieldsParsed, datasetRecordsKey]);
 
-  // Dropdown-Wertelisten der Quick-Filter: haengen NUR von den transformierten Karten und
-  // der Filter-Konfiguration ab, nicht von Auswahl/Suche/Sortierung. Daher memoisiert (kein
-  // setState in handleViewChange) -> keine unnoetige Neuberechnung + kein zusaetzlicher
-  // Board-Re-Render/Reflow bei jeder Filter-/Sort-/Sucheingabe.
+  // Quick filter dropdown options: depend ONLY on the transformed cards and
+  // the filter configuration, not on selection/search/sort. Hence memoised (no
+  // setState in handleViewChange) -> no needless recomputation and no extra
+  // board re-render/reflow on each filter/sort/search input.
   const quickFilterOptions = useMemo<Record<string, IDropdownOption[]>>(() => {
     const optionsByField: Record<string, IDropdownOption[]> = {};
     for (const cfg of quickFilterFieldsConfig) {
@@ -751,8 +636,8 @@ const App = ({ context, notificationPosition }: IProps) => {
     return optionsByField;
   }, [transformedCards, quickFilterFieldsConfig, strings]);
 
-  // Prüft, ob eine Karte die Quick-Filter erfüllt. `exceptKey` blendet EIN Feld aus –
-  // für die facettierten Counts dieses Feldes, damit dessen eigene Auswahl nicht mitzählt.
+  // Checks whether a card passes the quick filters. `exceptKey` leaves out ONE field,
+  // for that field's faceted counts, so its own selection is not counted.
   const cardPassesQuickFilters = useCallback(
     (card: any, exceptKey?: string) => {
       for (const cfg of quickFilterFieldsConfig) {
@@ -801,8 +686,8 @@ const App = ({ context, notificationPosition }: IProps) => {
     [searchTrimmedLower]
   );
 
-  // Facettierte Counts: pro Quick-Filter-Wert die Anzahl der Karten, die übrig blieben,
-  // wenn dieser Wert zusätzlich zu den anderen aktiven Filtern + Suche gewählt würde.
+  // Faceted counts: per quick filter value, the number of cards that would remain
+  // if that value were chosen on top of the other active filters and the search.
   // (Nur Nicht-Datum/Nicht-Zahl-Felder haben Wertelisten.)
   const quickFilterCounts = useMemo<Record<string, Record<string, number>>>(() => {
     const result: Record<string, Record<string, number>> = {};
@@ -835,9 +720,9 @@ const App = ({ context, notificationPosition }: IProps) => {
       activeView.type != "BPF" &&
       filteredCards.some(
         (card: any) =>
-          // Karte konnte keiner Spalte zugeordnet werden (z. B. Options-Wert ohne
-          // passendes Spalten-Label) -> muss in der Unallocated-Spalte sichtbar sein,
-          // statt ganz zu verschwinden.
+          // The card could not be put in a column (e.g. an option value without a
+          // matching column label) -> it must show in the Unallocated column
+          // instead of disappearing.
           card?.column === unlocatedColumn.id ||
           !(activeView.key in card) ||
           card[activeView.key]?.value === ""
@@ -892,26 +777,24 @@ const App = ({ context, notificationPosition }: IProps) => {
       return;
     }
 
-    if (
-      context.parameters.dataset.paging != null &&
-      context.parameters.dataset.paging.hasNextPage == true &&
-      recordIds.length < 2500
-    ) {
-      // Page-Size fuer das Nachladen hochsetzen: Das Board braucht ALLE Records
-      // client-seitig (Gruppierung/Filter/Sortierung/Suche). Die Standard-Page-Size ist
-      // durch die Dynamics-Einstellung "Datensaetze pro Seite" auf max. 250 gedeckelt und
-      // erzeugt sonst viele sequenzielle Roundtrips. So kommt der Rest in moeglichst
-      // wenigen Anfragen. setPageSize wird defensiv aufgerufen (nicht in jeder SDK-Version typisiert).
+    const paging0 = context.parameters.dataset.paging;
+    if (paging0 != null && paging0.hasNextPage == true && recordIds.length < MAX_RECORDS) {
+      // Raise the page size for the remaining pages: the board needs ALL records
+      // client-side (grouping/filters/sorting/search). The default page size is
+      // capped at 250 by the Dynamics setting "Records per page" and would
+      // otherwise mean many sequential round trips. This way the rest comes in as few
+      // requests as possible. setPageSize is called defensively (not typed in every SDK version).
       const paging = context.parameters.dataset.paging as
         typeof context.parameters.dataset.paging & { setPageSize?: (pageSize: number) => void };
-      paging.setPageSize?.(2500);
+      paging.setPageSize?.(MAX_RECORDS);
       paging.loadNextPage();
       return;
     }
+    setRecordLimit(paging0?.hasNextPage ? { shown: recordIds.length, total: paging0.totalResultCount ?? -1 } : null);
 
-    // Metadaten erst laden, wenn alle Seiten geladen sind (sonst würde getOptionSets bei
-    // jeder Paging-Iteration ausgeführt und verworfen). OptionSets und BPF sind voneinander
-    // unabhängig -> parallel laden, damit die Latenz das Maximum statt die Summe beider ist.
+    // Load the metadata only once every page is in (otherwise getOptionSets would run
+    // and be thrown away on each paging round). Option sets and BPF are independent
+    // -> load them in parallel, so the latency is the larger of the two, not their sum.
     const disableBpf =
       (context.parameters as { disableBusinessProcessFlows?: { raw?: boolean } })
         .disableBusinessProcessFlows?.raw === true;
@@ -919,7 +802,7 @@ const App = ({ context, notificationPosition }: IProps) => {
       getOptionSets(undefined),
       disableBpf
         ? Promise.resolve([])
-        : getBusinessProcessFlows(dataset.getTargetEntityType(), recordIds),
+        : getBusinessProcessFlows(dataset.getTargetEntityType(), recordIds, stageRefreshIdsRef.current.splice(0)),
     ]);
     const allViews = [...(options ?? []), ...(process ?? [])];
 
@@ -932,17 +815,14 @@ const App = ({ context, notificationPosition }: IProps) => {
 
     const defaultView = context.parameters.defaultView?.raw;
 
-    if (defaultView && !activeView) {
-      const view = allViews.find((view) => view.text == defaultView);
-      setActiveView(view ?? allViews[0]);
-    } else {
-      if (activeView != undefined) {
-        setActiveView(allViews.find((view) => view.key === activeView.key));
-        handleViewChange();
-      } else {
-        setActiveView(allViews[0] ?? []);
+    // Functional update: the view the user picked while the metadata loaded wins over this closure's
+    // activeView. The handleViewChange effect rebuilds the columns once the new view is set.
+    setActiveView((current) => {
+      if (!current) {
+        return (defaultView ? allViews.find((view) => view.text == defaultView) : undefined) ?? allViews[0];
       }
-    }
+      return allViews.find((view) => view.key === current.key) ?? allViews[0];
+    });
 
     setIsLoading(false);
   };
@@ -950,17 +830,18 @@ const App = ({ context, notificationPosition }: IProps) => {
   useEffect(() => {
     setSelectedEntity(dataset.getTargetEntityType());
     handleColumnsChange();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the dataset's columns change (initial load, paging, refresh)
   }, [context.parameters.dataset.columns]);
 
-  // Bei neuen/geänderten Konfigurationsfehlern das Ausblenden zurücksetzen, damit
-  // ein zuvor weggeklickter Banner bei einem neuen Fehler wieder erscheint.
+  // Reset the dismissal when configuration errors are new or changed, so that
+  // a banner closed earlier shows again for a new error.
   const configErrorsSignature = configErrors.map((e) => `${e.property}:${e.message}`).join("|");
   useEffect(() => {
     setConfigErrorsDismissed(false);
   }, [configErrorsSignature]);
 
-  // Stabiler Wert für die Karten (siehe card-actions-context.ts): ändert sich nur bei
-  // context/activeView/Callback-/Flag-Änderungen, NICHT bei Filter/Sort/Suche.
+  // Stable value for the cards (see card-actions-context.ts): changes only with
+  // context/activeView/callback/flag changes, NOT with filter/sort/search.
   const cardActions = useMemo(
     () => ({
       locale,
@@ -1010,6 +891,7 @@ const App = ({ context, notificationPosition }: IProps) => {
         draggingRef,
         isOpeningEntity,
         openFormWithLoading,
+        markStageRefresh,
         openEntityInNewTab,
         showOpenInNewTabButton,
         showCreateActivityButton,
@@ -1061,6 +943,11 @@ const App = ({ context, notificationPosition }: IProps) => {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {recordLimit && (
+          <div className="record-limit-banner" role="status">
+            {strings.recordLimitReached(recordLimit.shown, recordLimit.total)}
           </div>
         )}
         <Board />

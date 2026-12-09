@@ -3,7 +3,7 @@
   <control 
     namespace="novalogica" 
     constructor="KanbanViewControl" 
-    version="1.7.27"
+    version="1.7.29"
     display-name-key="Kanban View Control" 
     description-key="PowerApps Component Framework control (PCF) that allows users to see records in a kanban view format." 
     control-type="virtual"
@@ -52,6 +52,19 @@
       usage="input" 
       required="false"
     />
+    <property
+      name="searchBoxPosition"
+      display-name-key="Search box position"
+      description-key="Where the Search in all fields box is shown: in the quick filter toolbar (default), next to View by, or hidden"
+      of-type="Enum"
+      default-value="toolbar"
+      usage="input"
+      required="false"
+    >
+      <value name="toolbar" display-name-key="Quick filter toolbar" description-key="">toolbar</value>
+      <value name="viewBy" display-name-key="Next to View by" description-key="">viewBy</value>
+      <value name="hidden" display-name-key="Hidden" description-key="">hidden</value>
+    </property>
 
     <property 
       name="allowCardMove" 

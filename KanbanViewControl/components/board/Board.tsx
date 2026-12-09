@@ -48,9 +48,9 @@ const Board = () => {
       };
 
       const outcome = await onDragEnd(result, record);
-      // Nur neu laden, wenn onDragEnd es signalisiert (persistierter OptionSet-Wechsel
-      // oder BPF-Formular). Kein Refresh bei Reorder, Ablehnung oder Fehler; im BPF-Fall
-      // refresht onDragEnd nicht mehr selbst -> kein doppeltes dataset.refresh().
+      // Reload only when onDragEnd asks for it (persisted option set change
+      // or BPF form). No refresh on reorder, rejection or error; in the BPF case
+      // onDragEnd no longer refreshes itself -> no double dataset.refresh().
       if (outcome?.shouldRefresh) {
         context.parameters.dataset.refresh();
       }
@@ -60,6 +60,11 @@ const Board = () => {
       }, 150);
     }
   };
+
+  const searchBoxPosition = useMemo(() => {
+    const raw = (context.parameters as { searchBoxPosition?: { raw?: string | null } }).searchBoxPosition?.raw;
+    return raw === "viewBy" || raw === "hidden" ? raw : "toolbar";
+  }, [context.parameters]);
 
   const hideViews = useMemo(() => {
     return context.parameters.hideViewBy?.raw;
@@ -124,8 +129,10 @@ const Board = () => {
 
   return (
     <div className="main-container">
-      <QuickFilters />
-      {!hideViews && <CommandBar />}
+      <QuickFilters showSearch={searchBoxPosition === "toolbar"} />
+      {(!hideViews || searchBoxPosition === "viewBy") && (
+        <CommandBar showViews={!hideViews} showSearch={searchBoxPosition === "viewBy"} />
+      )}
       <div className="kanban-container">
         <div
           className={`columns-wrapper${expandBoardToFullWidth ? " columns-wrapper--full-width" : ""}`}

@@ -44,11 +44,13 @@ const KanbanDropdown = (props: IProps) => {
     !multiSelect ? props.selectedOption : undefined
   );
 
+  const selectedKey = !multiSelect ? props.selectedOption?.key : undefined;
+  const selectedText = !multiSelect ? props.selectedOption?.text : undefined;
   React.useEffect(() => {
-    if (!multiSelect && props.selectedOption) {
-      setSelectedItem(props.selectedOption);
-    }
-  }, [multiSelect, !multiSelect && props.selectedOption?.key, !multiSelect && props.selectedOption?.text]);
+    // also clears the selection when the parent clears it (it used to keep the old item)
+    if (!multiSelect) setSelectedItem(props.selectedOption);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on key/text: a new object for the same option must not reset the choice
+  }, [multiSelect, selectedKey, selectedText]);
 
   const onChange = (_: React.FormEvent<HTMLDivElement>, item?: IDropdownOption): void => {
     if (!item) return;

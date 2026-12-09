@@ -12,12 +12,12 @@ import type { QuickFilterFieldConfig } from "../../context/board-context";
 import { getStrings } from "../../lib/strings";
 import type { Strings } from "../../lib/strings";
 import { isQuickFilterActive, hasActiveFilters } from "../../lib/utils";
+import SearchBox from "./SearchBox";
+import { QUICK_FILTER_ALL_KEY } from "../../lib/quick-filters";
 
-const QUICK_FILTER_ALL_KEY = "__all__";
 const SORT_NONE_KEY = "__sort_none__";
 const FILTER_PRESET_NONE_KEY = "__filter_preset_none__";
 const SORT_KEY_SEP = ":";
-const SEARCH_DEBOUNCE_MS = 250;
 /** Gap in px between inline filter items (must match CSS gap on .kanban-quick-filters-inline) */
 const INLINE_GAP_PX = 16;
 
@@ -123,7 +123,7 @@ function renderFilterControl(
   );
 }
 
-const QuickFilters = () => {
+const QuickFilters = ({ showSearch = true }: { showSearch?: boolean }) => {
   const {
     locale,
     quickFilterFieldsConfig,
@@ -144,7 +144,6 @@ const QuickFilters = () => {
   } = useContext(BoardContext);
   const strings = getStrings(locale);
 
-  const [inputValue, setInputValue] = useState(searchKeyword);
   const [popupFilterOpen, setPopupFilterOpen] = useState(false);
   const popupFilterButtonRef = useRef<HTMLDivElement>(null);
 
@@ -206,24 +205,18 @@ const QuickFilters = () => {
     (cfg) => isQuickFilterActive(quickFilterValues[cfg.key])
   ).length;
 
-  const filtersActive = hasActiveFilters(quickFilterValues, searchKeyword, selectedFilterPresetId);
+  // with the search box next to View by, the toolbar reset only reflects the filters it shows
+  const filtersActive = hasActiveFilters(quickFilterValues, showSearch ? searchKeyword : "", selectedFilterPresetId);
 
   const resetAllFilters = useCallback(() => {
     applyFilterPreset(null); // leert alle Quick-Filter + Preset-Auswahl
     setSearchKeyword("");
-    setInputValue(""); // lokalen Suchtext-State sofort leeren (Debounce)
   }, [applyFilterPreset, setSearchKeyword]);
 
-  useEffect(() => {
-    setInputValue(searchKeyword);
-  }, [searchKeyword]);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setSearchKeyword(inputValue);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [inputValue, setSearchKeyword]);
+  const toolbarEmpty =
+    !showSearch && !filtersActive && inlineCandidates.length === 0 && alwaysPopupFilters.length === 0 &&
+    filterPresetsConfig.length === 0 && sortFieldsConfig.length === 0;
+  if (toolbarEmpty) return null; // no empty grey row when the search box is elsewhere or hidden
 
   return (
     <div className="kanban-quick-filters" role="group" aria-label={strings.quickFiltersAriaLabel}>
@@ -354,16 +347,7 @@ const QuickFilters = () => {
             />
           </div>
         )}
-        <div className="kanban-quick-filters-search">
-          <input
-            type="search"
-            className="kanban-quick-filters-search-input"
-            placeholder={strings.quickFiltersSearchPlaceholder}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            aria-label={strings.quickFiltersSearchAriaLabel}
-          />
-        </div>
+        {showSearch && <SearchBox />}
       </div>
     </div>
   );
