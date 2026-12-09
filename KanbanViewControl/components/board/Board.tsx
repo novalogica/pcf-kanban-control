@@ -48,9 +48,9 @@ const Board = () => {
       };
 
       const outcome = await onDragEnd(result, record);
-      // Nur neu laden, wenn onDragEnd es signalisiert (persistierter OptionSet-Wechsel
-      // oder BPF-Formular). Kein Refresh bei Reorder, Ablehnung oder Fehler; im BPF-Fall
-      // refresht onDragEnd nicht mehr selbst -> kein doppeltes dataset.refresh().
+      // Reload only when onDragEnd asks for it (persisted option set change
+      // or BPF form). No refresh on reorder, rejection or error; in the BPF case
+      // onDragEnd no longer refreshes itself -> no double dataset.refresh().
       if (outcome?.shouldRefresh) {
         context.parameters.dataset.refresh();
       }

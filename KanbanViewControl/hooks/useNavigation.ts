@@ -19,7 +19,7 @@ function getClientUrl(): string {
 }
 
 /**
- * Holt die Basis-URL der Parent-Location (wie Modern-Dropzone-PCF).
+ * Gets the base URL of the parent location (as Modern-Dropzone-PCF does).
  * @see https://github.com/GorgonUK/Modern-Dropzone-PCF/blob/main/Dropzone/DataverseActions.tsx
  */
 async function fetchSiteUrl(
@@ -50,7 +50,7 @@ async function fetchSiteUrl(
 }
 
 /**
- * Erstellt eine SharePoint-Location (und physischen Ordner) per AddOrEditLocation (wie Dynamics-UI).
+ * Creates a SharePoint location (and the physical folder) through AddOrEditLocation (as the Dynamics UI does).
  * @see https://github.com/GorgonUK/Modern-Dropzone-PCF/blob/main/Dropzone/DataverseActions.tsx
  */
 async function addOrEditLocation(
@@ -99,9 +99,9 @@ async function addOrEditLocation(
 }
 
 /**
- * Versucht, den SharePoint-Ordner per REST anzulegen (nur bei createRecord-Fallback).
- * Von Dynamics-Origin zu SharePoint wird der Aufruf per CORS blockiert – das ist erwartbar.
- * Nach AddOrEditLocation wird diese Funktion nicht aufgerufen (Ordner ist bereits serverseitig angelegt).
+ * Tries to create the SharePoint folder through REST (only on the createRecord fallback).
+ * From the Dynamics origin the call to SharePoint is blocked by CORS, which is expected.
+ * After AddOrEditLocation this function is not called (the folder already exists on the server).
  */
 async function ensureSharePointFolderExists(absoluteUrl: string): Promise<void> {
     if (typeof fetch === "undefined") return;
@@ -237,9 +237,9 @@ export const useNavigation = (context: ComponentFramework.Context<IInputs>) => {
     }
 
     /**
-     * Bereinigt einen Namen für relativeurl (SharePoint/Dataverse).
-     * Ungültige Zeichen: ~ " # % & * : < > ? / \ { | }
-     * Darf nicht mit . enden, keine aufeinanderfolgenden Punkte, nicht .aspx/.ashx/.asmx/.svc am Ende.
+     * Cleans a name for relativeurl (SharePoint/Dataverse).
+     * Invalid characters: ~ " # % & * : < > ? / \ { | }
+     * Must not end with a dot, no consecutive dots, no .aspx/.ashx/.asmx/.svc at the end.
      */
     function sanitizeRelativeUrlName(name: string): string {
         let s = name
@@ -256,8 +256,8 @@ export const useNavigation = (context: ComponentFramework.Context<IInputs>) => {
     }
 
     /**
-     * Holt den offiziellen Anzeigenamen des Datensatzes (Primary-Name-Attribut) per Web API.
-     * So wird z. B. der Opportunity-Name verwendet, nicht der Kartentitel (der z. B. der Account-Name sein kann).
+     * Gets the record's official display name (primary name attribute) through the Web API.
+     * So e.g. the opportunity name is used, not the card title (which may be the account name).
      */
     async function getRecordPrimaryName(entityName: string, entitySet: string, recordId: string): Promise<string | undefined> {
         const w = typeof window !== "undefined" ? (window as any) : undefined;

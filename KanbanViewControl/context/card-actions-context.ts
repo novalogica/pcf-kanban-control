@@ -3,17 +3,17 @@ import { ViewItem } from "../interfaces";
 import { IInputs } from "../generated/ManifestTypes";
 
 /**
- * Context mit den (überwiegend stabilen) Werten, die Karten und Karten-Felder brauchen:
- * Navigations-Callbacks, Anzeige-Flags und das PCF-Context-Objekt.
+ * Context with the (mostly stable) values cards and card fields need:
+ * navigation callbacks, display flags and the PCF context object.
  *
- * Bewusst getrennt vom BoardContext: Der BoardContext enthält häufig wechselnde Werte
- * (columns, quickFilterValues, searchKeyword, ...), die bei jeder Filter-/Sortier-/
- * Sucheingabe neu sind. Konsumierten die Karten diesen Context, würden sie bei jeder
- * solchen Interaktion neu rendern. Da CardActionsContext bei diesen Interaktionen stabil
- * bleibt (nur context/activeView/Callbacks), greift React.memo an den Karten.
+ * Kept apart from BoardContext on purpose: BoardContext holds values that change often
+ * (columns, quickFilterValues, searchKeyword, ...), new on every filter/sort/
+ * search input. If the cards consumed that context they would re-render on every
+ * such interaction. Since CardActionsContext stays stable during those interactions
+ * (only context/activeView/callbacks), React.memo on the cards takes effect.
  */
 export interface ICardActionsContext {
-  /** App-Locale (z. B. "en", "de") für lokalisierte UI-Strings auf der Karte. */
+  /** App locale (e.g. "en", "de") for localised UI strings on the card. */
   locale: string;
   context: ComponentFramework.Context<IInputs>;
   activeView: ViewItem | undefined;

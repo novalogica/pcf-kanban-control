@@ -1,8 +1,8 @@
 import { DropResult, DraggableStateSnapshot, DraggableStyle } from "@hello-pangea/dnd";
 import { ColumnItem, CardItem } from "../interfaces";
 
-// Synchron (kein await): @hello-pangea/dnd erwartet die Reorder-Zustandsänderung
-// synchron im onDragEnd-Handler, sonst springt die Karte sichtbar an den Ursprung zurück.
+// Synchronous (no await): @hello-pangea/dnd expects the reorder state change
+// synchronously in the onDragEnd handler, otherwise the card visibly jumps back to its origin.
 export const moveCard = (columns: ColumnItem[], sourceCard: CardItem | undefined, result: DropResult) => {
   let copy = [...columns];
 

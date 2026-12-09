@@ -13,8 +13,8 @@ import { getStrings } from "../../lib/strings";
 import type { Strings } from "../../lib/strings";
 import { isQuickFilterActive, hasActiveFilters } from "../../lib/utils";
 import SearchBox from "./SearchBox";
+import { QUICK_FILTER_ALL_KEY } from "../../lib/quick-filters";
 
-const QUICK_FILTER_ALL_KEY = "__all__";
 const SORT_NONE_KEY = "__sort_none__";
 const FILTER_PRESET_NONE_KEY = "__filter_preset_none__";
 const SORT_KEY_SEP = ":";

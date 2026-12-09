@@ -10,7 +10,7 @@ import {
 type ReportConfigError = (property: string, message: string) => void;
 type ClearConfigError = (property: string) => void;
 
-/** Liest einen String-Property-Rohwert typsicher aus den (dynamischen) Komponenten-Parametern. */
+/** Reads a string property's raw value type-safely from the (dynamic) component parameters. */
 function rawOf(context: ComponentFramework.Context<IInputs>, name: string): string | undefined {
   const p = (context.parameters as unknown as Record<string, { raw?: string } | undefined>)[name];
   return p?.raw;
@@ -22,9 +22,9 @@ function boolOf(context: ComponentFramework.Context<IInputs>, name: string): boo
 }
 
 /**
- * Parst alle karten-bezogenen Komponenten-Properties EINMAL zentral (memoisiert auf die
- * jeweiligen Roh-Strings) und bündelt sie zu einem CardConfig. Ersetzt die zuvor pro Karte
- * wiederholten JSON.parse-Aufrufe (großer Performance-Hebel bei vielen Karten).
+ * Parses every card-related component property ONCE, centrally (memoised on the
+ * raw strings), and bundles them into one CardConfig. Replaces the JSON.parse calls
+ * previously repeated per card (a large performance lever with many cards).
  */
 export function useCardConfig(
   context: ComponentFramework.Context<IInputs>,
@@ -77,7 +77,7 @@ export function useCardConfig(
     [lineBreakRaw, reportConfigError, clearConfigError]
   );
 
-  /** Map: Feld-Logicalname -> Liste der Spalten/Stages, in denen das Feld sichtbar ist. */
+  /** Map: field logical name -> the columns/stages in which the field is visible. */
   const fieldsVisiblePerStageMap = useMemo((): Map<string, string[]> => {
     const raw = fieldsVisiblePerStageRaw?.trim();
     if (!raw) return new Map();

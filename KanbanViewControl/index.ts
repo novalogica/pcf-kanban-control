@@ -29,8 +29,8 @@ export class KanbanViewControl implements ComponentFramework.ReactControl<IInput
     }
 
     public destroy(): void {
-        // ReactControl: Das Unmounting des von updateView zurückgegebenen Elements
-        // übernimmt die PCF-Plattform. Es gibt hier keinen eigenen DOM-Container
-        // und keine manuell registrierten Listener, die aufgeräumt werden müssten.
+        // ReactControl: the PCF platform unmounts the element returned by updateView.
+        // There is no DOM container of our own here
+        // and no manually registered listeners to clean up.
     }
 }

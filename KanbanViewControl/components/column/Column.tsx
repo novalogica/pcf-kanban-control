@@ -111,7 +111,7 @@ const Column = ({ column, widthPx }: { column: ColumnItem; widthPx?: number }) =
                 >
                   {(provided, snapshot) => {
                     const dragHandleProps = provided.dragHandleProps;
-                    // dnd deklariert onKeyDown nicht im Typ, liefert ihn aber zur Laufzeit.
+                    // dnd does not declare onKeyDown in its type, but provides it at runtime.
                     const dragHandleKeyDown = (dragHandleProps as { onKeyDown?: React.KeyboardEventHandler<HTMLDivElement> } | null | undefined)?.onKeyDown;
                     return (
                       <div
@@ -123,9 +123,9 @@ const Column = ({ column, widthPx }: { column: ColumnItem; widthPx?: number }) =
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => {
-                          // Enter öffnet den Datensatz. Space und Pfeiltasten bleiben dem
-                          // Drag-Handle vorbehalten, damit Tastatur-Drag&Drop von
-                          // @hello-pangea/dnd funktioniert (Space = aufnehmen/ablegen).
+                          // Enter opens the record. Space and the arrow keys stay with the
+                          // drag handle, so keyboard drag and drop of
+                          // @hello-pangea/dnd works (Space = pick up/drop).
                           if (e.key === "Enter" && !draggingRef.current) {
                             e.preventDefault();
                             openFormWithLoading(

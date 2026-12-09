@@ -86,8 +86,8 @@ const CardDetails = ({ id, fieldName, info, displayLabelOverride, renderAsHtml =
   const htmlSanitizeParams = context.parameters as HtmlSanitizeParams;
   const allowedTagsRaw = htmlSanitizeParams.allowedHtmlTagsOnCard?.raw;
   const allowedAttrsRaw = htmlSanitizeParams.allowedHtmlAttributesOnCard?.raw;
-  // DOMPurify-Sanitisierung memoisieren: laeuft nur neu, wenn sich Inhalt oder erlaubte
-  // Tags/Attribute aendern, nicht bei jedem Re-Render des HTML-Feldes.
+  // Memoise the DOMPurify sanitising: re-runs only when the content or the allowed
+  // tags/attributes change, not on every re-render of the HTML field.
   const sanitizedHtml = useMemo(
     () => (renderAsHtml && htmlContent ? sanitizeHtml(htmlContent, allowedTagsRaw, allowedAttrsRaw) : ""),
     [renderAsHtml, htmlContent, allowedTagsRaw, allowedAttrsRaw]
@@ -195,8 +195,8 @@ const CardDetailsList = ({ children }: IProps) => {
   );
 }
 
-// React.memo: Feld rendert nur neu, wenn sich seine Props ändern. Props (info, config-
-// abgeleitete Flags) sind dank P1/P4 referenz- bzw. wertstabil bei Filter/Sort/Suche.
+// React.memo: a field re-renders only when its props change. Props (info, config-
+// derived flags) keep their identity or value on filter/sort/search thanks to P1/P4.
 const MemoizedCardDetails = React.memo(CardDetails);
 
 export { CardDetailsList, MemoizedCardDetails as CardDetails };

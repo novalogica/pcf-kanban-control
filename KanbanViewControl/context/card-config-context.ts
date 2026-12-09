@@ -1,6 +1,6 @@
 import * as React from "react";
 
-/** Highlight-Position auf der Karte: linker/rechter Rand oder diagonale Ecke. */
+/** Highlight position on the card: left/right edge or diagonal corner. */
 export type HighlightType =
   | "left"
   | "right"
@@ -12,7 +12,7 @@ export type HighlightType =
 export interface BooleanFieldHighlightConfig {
   logicalName: string;
   color: string;
-  /** Highlight-Typ: linker/rechter Rand oder diagonale Ecke. Default "left". Erster Treffer pro Typ gewinnt. */
+  /** Highlight type: left/right edge or diagonal corner. Default "left". The first match per type wins. */
   type?: HighlightType;
 }
 
@@ -22,9 +22,9 @@ export interface FieldWidthConfig {
 }
 
 /**
- * Gebündelte, einmal geparste Karten-Konfiguration (aus den Komponenten-Properties).
- * Wird zentral in App.tsx via useCardConfig() erzeugt und über den Context an alle
- * Karten verteilt, damit die JSON-Parsings nicht pro Karte wiederholt werden.
+ * Card configuration parsed once and bundled (from the component properties).
+ * Built centrally in App.tsx by useCardConfig() and handed to every card through the
+ * context, so the JSON parsing is not repeated per card.
  */
 export interface CardConfig {
   hideColumnFieldOnCard: boolean;
@@ -43,7 +43,7 @@ export interface CardConfig {
   fieldDisplayNamesOnCardMap: Map<string, string>;
 }
 
-/** Leere Default-Konfiguration (keine Sonderbehandlung für Felder). */
+/** Empty default configuration (no special handling for any field). */
 export const emptyCardConfig: CardConfig = {
   hideColumnFieldOnCard: false,
   hiddenFieldsOnCardSet: new Set(),

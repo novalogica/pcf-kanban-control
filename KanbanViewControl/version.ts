@@ -1,23 +1,23 @@
 /**
- * Zentrale Versions-/Build-Information für das KanbanViewControl.
+ * Central version/build information for KanbanViewControl.
  *
- * WICHTIG bei jeder Änderung, die deployed werden soll:
- *  1. BUILD_NUMBER um 1 erhöhen (monoton steigend, dient der Validierung in der Browser-Konsole).
- *  2. BUILD_DESCRIPTION auf den zuletzt umgesetzten Schritt setzen.
- *  3. Die <control version="..."> in ControlManifest.Input.xml angleichen (Cache-Busting in Dataverse).
+ * IMPORTANT for every change that is to be deployed:
+ *  1. Raise BUILD_NUMBER by 1 (monotonic; used to check the build in the browser console).
+ *  2. Set BUILD_DESCRIPTION to the step just implemented.
+ *  3. Align <control version="..."> in ControlManifest.Input.xml (cache busting in Dataverse).
  *
- * Beim Laden des Controls wird die Zeile einmal in die Konsole geloggt, z. B.:
- *   🗂️ KanbanViewControl v1.7.2 (build 1) — Build-/Versions-Logging eingeführt
+ * When the control loads, the line is logged once to the console, e.g.:
+ *   🗂️ KanbanViewControl v1.7.2 (build 1) — build/version logging introduced
  */
 
-/** Semantische Version – muss mit ControlManifest.Input.xml übereinstimmen. */
-export const CONTROL_VERSION = "1.7.27";
+/** Semantic version: must match ControlManifest.Input.xml. */
+export const CONTROL_VERSION = "1.7.29";
 
-/** Monoton steigende Build-Nummer. Bei jedem umgesetzten Schritt um 1 erhöhen. */
-export const BUILD_NUMBER = 26;
+/** Monotonic build number. Raise by 1 for every step implemented. */
+export const BUILD_NUMBER = 27;
 
-/** Kurzbeschreibung des zuletzt umgesetzten Schritts (erscheint im Konsolen-Log). */
-export const BUILD_DESCRIPTION = "Filter: Storage-Key je Entity+View + Standardfilter-Preset (default:true)";
+/** Short description of the step just implemented (shown in the console log). */
+export const BUILD_DESCRIPTION = "Search box position, record limit notice, BPF stage cache, pt-PT strings";
 
 /** Formatierte Build-Kennung, z. B. "v1.7.2 (build 1)". */
 export const BUILD_LABEL = `v${CONTROL_VERSION} (build ${BUILD_NUMBER})`;
@@ -25,8 +25,8 @@ export const BUILD_LABEL = `v${CONTROL_VERSION} (build ${BUILD_NUMBER})`;
 let alreadyLogged = false;
 
 /**
- * Loggt die aktuelle Build-Information genau einmal pro Seitenaufruf in die Browser-Konsole.
- * Mehrfachaufrufe (z. B. bei jedem updateView) werden ignoriert.
+ * Logs the current build information exactly once per page load to the browser console.
+ * Repeated calls (e.g. on every updateView) are ignored.
  */
 export function logBuildInfo(): void {
   if (alreadyLogged) return;

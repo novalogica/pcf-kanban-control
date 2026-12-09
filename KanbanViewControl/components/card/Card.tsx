@@ -311,7 +311,7 @@ const Card = ({ item, draggable = true }: IProps) => {
   );
 }
 
-// React.memo: Karte rendert nur neu, wenn sich item/draggable ändern. Da Card jetzt nur
-// noch CardActionsContext + CardConfigContext (beide stabil bei Filter/Sort/Suche) und
-// referenzstabile item-Objekte (P4) konsumiert, entfallen Re-Renders bei diesen Interaktionen.
+// React.memo: a card re-renders only when item/draggable change. Since Card now only
+// consumes CardActionsContext + CardConfigContext (both stable on filter/sort/search) and
+// item objects with a stable identity (P4), those interactions no longer re-render it.
 export default React.memo(Card);
